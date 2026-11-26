@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Indian Currency Classifier — Experimental Banknote Demo</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="security-ribbon" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="rupee-emblem" aria-hidden="true">₹</div>
+          <div>
+            <p class="eyebrow">Experimental Deep Learning Demo</p>
+            <h1>Indian Currency Classifier</h1>
+          </div>
+        </div>
+        <div class="header-status" id="server-status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="server-status-text">Checking model status…</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <section class="intro-banner" aria-label="Supported denominations and experimental notice">
+        <div class="intro-copy">
+          <p>
+            Upload or drag and drop a photo of an Indian Rupee banknote and click
+            <strong>Classify</strong> to run the project’s pre-trained TensorFlow/Keras CNN.
+          </p>
+        </div>
+        <ul class="denom-strip" aria-label="Supported denominations">
+          <li class="denom-chip denom-10" data-denom="10">₹10</li>
+          <li class="denom-chip denom-20" data-denom="20">₹20</li>
+          <li class="denom-chip denom-50" data-denom="50">₹50</li>
+          <li class="denom-chip denom-100" data-denom="100">₹100</li>
+          <li class="denom-chip denom-200" data-denom="200">₹200</li>
+          <li class="denom-chip denom-500" data-denom="500">₹500</li>
+          <li class="denom-chip denom-2000" data-denom="2000">₹2000</li>
+        </ul>
+      </section>
+
+      <div class="workspace-grid">
+        <!-- Upload & Preview Card -->
+        <section class="card upload-card" aria-labelledby="upload-heading">
+          <div class="card-header">
+            <h2 id="upload-heading">1. Banknote Image</h2>
+            <span class="card-badge">In-Memory Only</span>
+          </div>
+
+          <input
+            type="file"
+            id="file-input"
+            class="sr-only"
+            accept="image/jpeg,image/png,image/webp,image/bmp,image/gif"
+          />
+
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Upload banknote image. Click, press Enter or Space, or drag and drop an image file here."
+          >
+            <div class="drop-zone-empty" id="drop-zone-empty">
+              <div class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path d="M12 16V4m0 0l-4 4m4-4l4 4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <p class="drop-title">Drag &amp; drop a banknote image here</p>
+              <p class="drop-subtitle">
+                or <span class="link-accent">browse from your device</span>
+              </p>
+              <p class="drop-hint">JPG, PNG, WEBP, BMP, or GIF &middot; Max 10 MB</p>
+            </div>
+
+            <div class="preview-wrapper" id="preview-wrapper" hidden>
+              <img id="preview-image" alt="Selected banknote preview" />
+              <div class="preview-meta" id="preview-meta"></div>
+            </div>
+          </div>
+
+          <div id="validation-error" class="alert alert-error" role="alert" hidden>
+            <span class="alert-icon" aria-hidden="true">!</span>
+            <div>
+              <strong>Invalid file</strong>
+              <p id="validation-error-text"></p>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="classify-btn" class="btn btn-primary" disabled>
+              <span class="btn-spinner" id="btn-spinner" aria-hidden="true" hidden></span>
+              <span id="classify-btn-text">Classify</span>
+            </button>
+            <button type="button" id="reset-btn" class="btn btn-secondary" hidden>
+              Try Another Image
+            </button>
+          </div>
+        </section>
+
+        <!-- Prediction Output Card -->
+        <section class="card result-card" aria-labelledby="result-heading">
+          <div class="card-header">
+            <h2 id="result-heading">2. Classification Result</h2>
+            <span class="card-badge card-badge-muted">7 Classes</span>
+          </div>
+
+          <div id="result-live" class="sr-only" aria-live="polite"></div>
+
+          <!-- Idle State -->
+          <div id="state-idle" class="state-panel state-idle">
+            <div class="watermark-note" aria-hidden="true">₹</div>
+            <h3>Ready to classify</h3>
+            <p>
+              Select or drop an Indian banknote image on the left, verify the preview,
+              and click <strong>Classify</strong> to see the predicted denomination and confidence.
+            </p>
+          </div>
+
+          <!-- Loading State -->
+          <div id="state-loading" class="state-panel state-loading" hidden>
+            <div class="loader-ring" aria-hidden="true"></div>
+            <h3>Analyzing banknote…</h3>
+            <p>
+              Resizing to 128&times;128 (bicubic, aspect-ratio cropped), normalizing,
+              and running CNN inference in memory.
+            </p>
+          </div>
+
+          <!-- Prediction Error State -->
+          <div id="state-error" class="state-panel state-error" role="alert" hidden>
+            <div class="error-badge" aria-hidden="true">!</div>
+            <h3>Prediction could not be completed</h3>
+            <p id="prediction-error-text"></p>
+            <button type="button" id="error-retry-btn" class="btn btn-secondary">
+              Try Another Image
+            </button>
+          </div>
+
+          <!-- Success Result State -->
+          <div id="state-result" class="state-result" hidden>
+            <div class="prediction-hero" id="prediction-hero">
+              <div>
+                <p class="prediction-kicker">Predicted Denomination</p>
+                <div class="prediction-value" id="predicted-denomination">—</div>
+              </div>
+              <div class="confidence-pill">
+                <span class="confidence-label">Confidence</span>
+                <span class="confidence-value" id="predicted-confidence">—</span>
+              </div>
+            </div>
+
+            <div class="confidence-meter" aria-hidden="true">
+              <div class="confidence-meter-fill" id="confidence-meter-fill"></div>
+            </div>
+
+            <div class="breakdown-section">
+              <h4>Class Probability Breakdown</h4>
+              <ul class="probability-list" id="probability-list"></ul>
+            </div>
+
+            <div class="result-footer-actions">
+              <button type="button" id="try-another-btn" class="btn btn-secondary btn-full">
+                Try Another Image
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Experimental Disclaimer & Model Notes -->
+      <section class="card info-card" aria-labelledby="about-heading">
+        <h2 id="about-heading">About This Model &amp; Important Disclaimers</h2>
+        <div class="info-grid">
+          <div class="info-block">
+            <h3>Experimental Notice (Not Counterfeit Detection)</h3>
+            <p>
+              This tool classifies visual patterns into one of seven Indian Rupee
+              denominations (<code>₹10</code>, <code>₹20</code>, <code>₹50</code>,
+              <code>₹100</code>, <code>₹200</code>, <code>₹500</code>, <code>₹2000</code>).
+              <strong>It does not verify banknote authenticity or detect counterfeit currency.</strong>
+              Predictions are experimental and may be incorrect—especially for folded notes,
+              unusual lighting, cluttered backgrounds, or non-banknote photos.
+            </p>
+          </div>
+          <div class="info-block">
+            <h3>Validation Dataset Metrics</h3>
+            <p>
+              The repository’s <code>README.md</code> reports a validation accuracy of
+              <strong>99.60%</strong> (loss <code>0.0300</code>) on this project’s validation
+              dataset, and our verified check of the saved <code>model/</code> directory on the
+              notebook’s 247-image validation split measured <strong>98.79%</strong> accuracy
+              (loss <code>0.0695</code>). These figures reflect performance on this project’s
+              validation dataset only and are <strong>not a guarantee of real-world performance</strong>.
+            </p>
+          </div>
+          <div class="info-block">
+            <h3>Preprocessing &amp; Privacy</h3>
+            <p>
+              Every uploaded image is processed strictly in memory and is never saved to disk.
+              Preprocessing matches <code>Currency_Classification.ipynb</code>: RGB decoding,
+              bicubic <code>smart_resize</code> to <code>128&times;128</code> with
+              <code>crop_to_aspect_ratio=True</code>, and pixel normalization (<code>/ 255.0</code>).
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>
+          Indian Currency Classification &middot; Pre-trained TensorFlow/Keras CNN served via FastAPI &middot; Experimental use only
+        </p>
+      </div>
+    </footer>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
