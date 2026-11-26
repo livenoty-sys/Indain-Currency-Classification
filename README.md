@@ -70,3 +70,15 @@ A model has a life-cycle, and this very simple knowledge provides the backbone f
 <img width="700px"  height = "450px" src="https://github.com/ParulParima/Indian-Currency-Classification/blob/main/Outputs/Output1.png?raw=true" />
 <img width="700px"  height = "96px" src="https://github.com/ParulParima/Indian-Currency-Classification/blob/main/Outputs/Output2.png?raw=true" />
 <img width="700px"  height = "450px" src="https://github.com/ParulParima/Indian-Currency-Classification/blob/main/Outputs/Output3.png?raw=true" />
+
+## Original Project Attribution
+
+Based on Indian Currency Classification by Parul Parima.
+
+Original repository:
+https://github.com/ParulParima/Indian-Currency-Classification
+
+Original project licensed under the MIT License.
+
+Additional development and modifications:
+ITs PRANAV
